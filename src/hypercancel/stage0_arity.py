@@ -1,15 +1,16 @@
 """Stage 0: Higher-arity latent confounder auditing for routed causal tables.
 
-Implements Manuscript 1 Theorems 3, 11, and 16 and Report 67 Theorem B:
-- Closed-form noisy probability inequality for two-receiver routing (G_g vs K).
-- Closed-form noisy probability inequality for m-receiver routing with A-side
-  reach cap r (G_r^(m) vs K_{m+2}).
+Implements closed-form noisy inequalities and calibrated read bounds for routed
+causal graphs:
+- Two-receiver routing inequality separating pairwise-confounded G_g from K.
+- Multi-receiver routing inequality for m receivers with A-side reach cap r
+  (G_r^(m) vs K_{m+2}).
 - Calibrated two-read quadratic score w_s(h) = 1{h = 2} - theta_s * h + theta_s^2
-  and TV stability multiplier (Theorem 16, k_obs = 3).
-- Binarization trap check demonstrating that collapsing A to two buckets erases
-  every separation in G_e, G_f, and G_g (Theorem 4).
+  and TV stability multiplier (k_obs = 3).
+- Binarization trap check showing that collapsing A to two buckets erases
+  separation in G_e, G_f, and G_g.
 
-Scope note (Report 97, Section 5):
+Scope note:
 A violation excludes the stated reach cap r in the routed-switch graph G_r^(m)
 with no A -> receiver arrow and no shared A-B root. Nonviolation is not a
 certificate of the cap, and an observational reach cap in G_r^(m) does not by
@@ -65,7 +66,7 @@ def theorem3_statistic(
     targets_c: np.ndarray | None = None,
     targets_d: np.ndarray | None = None,
 ) -> float:
-    """Evaluate Manuscript 1 Theorem 3 left-hand side on P(A, B, C, D).
+    """Evaluate the two-receiver noisy inequality left-hand side on P(A, B, C, D).
 
     joint_table has shape (n_a, 2, n_c, n_d) with nonnegative entries summing
     to a positive total. Returns sum_a sqrt(p_a * [r_a*s_a - s_a*e0_a - r_a*e1_a]_+).
@@ -163,7 +164,7 @@ def theorem11_statistic(
     *,
     reach_cap: int,
 ) -> float:
-    """Evaluate Manuscript 1 Theorem 11 / Report 68 Eq. (5) for m receivers.
+    """Evaluate the m-receiver reach-cap noisy inequality left-hand side.
 
     Parameters:
         p_a: shape (n_a,), positive probabilities of upstream symbols A.
@@ -172,7 +173,7 @@ def theorem11_statistic(
         reach_cap: maximum number of receivers r reached by any A-side latent root (1 <= r < m).
 
     Returns sum_a (p_a * [1 - sum_i e_{a, i} / t_{a, i}]_+)^(r / m) * (prod_i t_{a, i})^(1 / m).
-    Any value strictly above 1 excludes G_r^(m) under the Theorem 11 graph model.
+    Any value strictly above 1 excludes G_r^(m) under the routed-switch graph model.
     """
     p = np.asarray(p_a, dtype=float)
     t = np.asarray(branch_probs, dtype=float)
@@ -204,7 +205,7 @@ def calibrated_two_read_score(
     decoded_s: np.ndarray,
     rates_theta: np.ndarray,
 ) -> TwoReadScoreResult:
-    """Compute Manuscript 1 Theorem 16's sharp two-read mismatch certificate.
+    """Compute the sharp calibrated two-read mismatch certificate.
 
     Each record logs H in {0, 1, 2}, the sum of two calibrated Bernoulli reads,
     and the downstream decoded symbol S = T_B. Given A = a, the reads have
@@ -244,6 +245,6 @@ def calibrated_two_read_score(
 
 
 def observational_signal_floor(receivers: int, reach_cap: int) -> float:
-    """Report 67 Theorem B asymptotic observational signal floor r / m."""
+    """Asymptotic observational signal floor r / m for m routed receivers."""
     _check(receivers >= 2 and 1 <= reach_cap < receivers, "Require m >= 2 and 1 <= r < m.")
     return reach_cap / receivers

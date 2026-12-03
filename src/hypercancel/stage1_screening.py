@@ -1,8 +1,8 @@
 """Stage 1: Basis-panel selection and three-way hyperedge propagation.
 
-Unifies Engine 1 (Reports 86, 90, and 94) into a domain-agnostic module for
-sparse higher-order combinatorial screening across biology (genetic screens,
-drug combinations) and software or AI systems (large flag or tool pools).
+Domain-agnostic module for sparse higher-order combinatorial screening across
+biology (genetic screens, drug combinations) and software or AI systems (large
+flag or tool pools).
 
 Two findings from Kuzmin 2018, Kuzmin 2020, and Horn 2016 are kept distinct:
 1. Three-way propagation over order-2 similarity profiles drives blind ranking

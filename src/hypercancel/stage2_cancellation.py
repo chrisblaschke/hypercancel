@@ -1,14 +1,13 @@
 """Stage 2: Signed partial-experiment cancellation with proxy-augmented control variates.
 
-Implements signed cancellation from Report 68 and the proxy controls from
-Reports 97 and 99:
+Implements signed factorial cancellation and zero-bias proxy control variates:
 - Minimum-L1 signed regime weights w satisfying sum w_K = 1 and w dot v_D = 0
   for every declared alias difference D = R triangle T.
 - Exact uniform or known density-ratio importance reweighting (rho = q / p).
 - Active-only proxy controls g_K(X_{-K}, Z) on regimes K intersecting target R
-  (zero bias under fresh joint randomization of X_K, Report 97 Section 1).
+  (zero bias under fresh joint randomization of X_K).
 - Common annihilated-alias proxy controls chi_T(X) g_T(Z) across all regimes
-  when w dot v_{R triangle T} = 0 (Report 97 Section 1).
+  when w dot v_{R triangle T} = 0.
 - Empirical Bernstein intervals with an independent pilot-frozen fit, alongside
   nominal normal and Welch-t intervals.
 
@@ -55,7 +54,7 @@ def signed_weights(
     regime_keys: list[tuple[int, ...]] | tuple[tuple[int, ...], ...],
     aliases: list[tuple[int, ...]] | tuple[tuple[int, ...], ...],
 ) -> dict[tuple[int, ...], float]:
-    """Solve Report 68 Theorem A1 for minimum-L1 signed regime weights w.
+    """Solve for minimum-L1 signed regime weights w annihilating declared aliases.
 
     Satisfies sum_K w_K = 1 and sum_K w_K * 1{K cap D = empty} = 0 for every
     declared alias difference D in aliases. Raises UnidentifiableError if the
@@ -187,8 +186,8 @@ def _fit_joint_proxy_controls(
 ]:
     """Fit one variance-weighted Ridge model on U_active + U_alias.
 
-    This fits uncentered pilot residuals, not the oracle centered-score
-    projection in Report 97. Keep both feature families in the same solve.
+    This fits uncentered pilot residuals rather than the oracle centered-score
+    projection. Keep both feature families in the same solve.
     """
     target_set = set(target_t)
     active_keys = [k for k in keys if use_active and not target_set.isdisjoint(k) and w_map[k] != 0.0]
@@ -271,8 +270,8 @@ def estimate_signed_cancellation(
     If pilot_regimes is provided (independent pre-split pilot sample) and regimes
     include pre-treatment proxy z, fits bounded active-only and annihilated-alias
     proxy controls on pilot_regimes and evaluates them on eval_regimes with exact
-    zero bias (Report 97 Sections 1 and 2). This pilot-frozen design avoids two-fold
-    Bernstein splitting penalties while preserving finite-sample coverage.
+    zero bias. This pilot-frozen design avoids two-fold Bernstein splitting
+    penalties while preserving finite-sample coverage.
     """
     _check(0.0 < alpha < 1.0, "alpha must lie in (0, 1).")
     lo, hi = map(float, outcome_bounds)

@@ -1,15 +1,16 @@
 """Stage 3: Certified hypergraph modularization, sparse zonotope certificates, and rank tests.
 
-Implements cut optimization and certificates from Manuscript 3 and Report 97.
-The caller supplies cut weights, such as the squared coefficients in Report 68.
+Implements exact pinned hypergraph cut optimization, worst-case box regret,
+sparse zonotope certificates, and rank tests. The caller supplies cut weights,
+such as squared interaction coefficients.
 - Exact Lawler pinned hypercut solver via Dinic max-flow with independent flow
   verification (zero optimizer calls inside the verifier).
 - Simultaneous confidence-box worst-case corner test (a*_e) certifying whether a
   candidate module split stays optimal across the entire error box, or returning
   the exact worst-case regret and a rival shore.
-- Constructive sparse-graph zonotope optimality certificate (at most max(1, 2m - 4)
-  internal edges) and independent verifier requiring only chain structure, queried
-  values, and the sparse flow.
+- Constructive sparse-graph zonotope optimality certificate (at most
+  max(1, 2m - 4) pair edges plus at most m terminal edges) and independent
+  verifier requiring only chain structure, queried values, and the sparse flow.
 - Exact rank-3 hypergraph to w/2 pairwise triangle graph reduction on all
   bipartitions, plus the four-block, seven-cut rank >= 4 contrast J.
 """
@@ -203,7 +204,7 @@ def certify_box_optimality(
     outside_mask: int,
     candidate_shore: int,
 ) -> BoxOptimalityResult:
-    """Report 97 Section 3 simultaneous box-corner optimality test and exact regret.
+    """Simultaneous box-corner optimality test and exact worst-case regret.
 
     Sets a*_e = U_e on edges split by candidate_shore and a*_e = L_e otherwise.
     Candidate is optimal throughout the entire box iff regret at a* equals zero.
@@ -391,7 +392,7 @@ def _zonotope_arcs(c_vec: list[Fraction], edges: dict[int, Fraction]):
 
 
 def build_zonotope_certificate(h_table: list[Fraction], candidate_mask: int, *, seed: int = 104729) -> dict:
-    """Build Manuscript 3 Theorem 2's sparse-graph (<= max(1, 2m - 4) edges) certificate.
+    """Build a sparse-graph zonotope optimality certificate (<= max(1, 2m - 4) pair edges).
 
     Input h_table is the normalized submodular value table h(S) on m free variables
     with h(0) = 0, and candidate_mask is an optimal minimizing subset.
@@ -460,7 +461,7 @@ def build_zonotope_certificate(h_table: list[Fraction], candidate_mask: int, *, 
 
 
 def verify_zonotope_certificate(cert: dict, value_oracle: Callable[[int], Fraction]):
-    """Independent zero-LP verifier for Manuscript 3 Theorem 2 sparse-graph certificates."""
+    """Independent zero-LP verifier for sparse-graph zonotope certificates."""
     m = int(cert["m"])
     candidate = int(cert["candidate"])
     _check(m >= 0 and 0 <= candidate < (1 << m) and 0 <= int(cert["flow_shore"]) < (1 << m),
@@ -485,7 +486,7 @@ def rank3_to_pairwise_graph(edges: dict[int, Fraction | int]) -> dict[int, Fract
     """Exact rank <= 3 hypergraph reduction to pairwise graph preserving every bipartition cut.
 
     Replaces each rank-3 edge of weight w by its three pairwise edges of weight w / 2.
-    Raises ValueError if any positive edge has rank >= 4 (Report 97 Section 4).
+    Raises ValueError if any positive edge has rank >= 4.
     """
     pair_graph: dict[int, Fraction] = defaultdict(Fraction)
     for e_mask, weight in edges.items():
@@ -504,7 +505,7 @@ def rank3_to_pairwise_graph(edges: dict[int, Fraction | int]) -> dict[int, Fract
 
 
 def seven_cut_rank4_contrast(cut_oracle: Callable[[int], Fraction | float], blocks: tuple[int, int, int, int]):
-    """Report 97 Eq. (4) four-block, seven-cut contrast J.
+    """Four-block, seven-cut rank >= 4 contrast J.
 
     When (A, B, C, D) partition the variables:
         J = f(A) + f(B) + f(C) + f(D) - f(A|B) - f(A|C) - f(A|D)
