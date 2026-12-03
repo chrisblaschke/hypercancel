@@ -1,20 +1,21 @@
 {
-  "title": "hypercancel",
-  "upload_type": "software",
-  "version": "1.0.0",
+  "title": "hypercancel: Breaking lower-order blindness in combinatorial screening, confounded multi-lever experiments, and hypergraph modularization",
+  "upload_type": "publication",
+  "publication_type": "preprint",
   "creators": [
     {
       "name": "Blaschke, Chris",
       "affiliation": "Ax0s"
     }
   ],
-  "description": "<p>Python tools for routed confounder audits, combinatorial screening, signed cancellation, and exact hypergraph cuts.</p>",
-  "license": "mit",
+  "description": "<p>Applied methods paper and standalone Python package (hypercancel 1.0.0) implementing four composable stages: routed causal reach auditing, combinatorial screening across 352,262 biological triples (including a 12.49 s CPU matched-STRING baseline beating converged 5-fold 35.61 min GPU Dango on AP, r, and top-500 hits on Kuzmin 2018 yeast), signed partial-experiment cancellation with non-ignorable proxy control variates (validated across MCAR, misclassified, and MNAR channels on SQLite and Digits), and certified hypergraph modularization. AI systems assisted with proof exploration, adversarial auditing, code verification, and prose editing; Chris Blaschke takes full responsibility for all claims and proofs.</p><p>Paper under CC BY 4.0; Python package and verification scripts under the MIT License.</p>",
+  "license": "cc-by-4.0",
   "keywords": [
-    "causal inference",
-    "factorial experiments",
-    "hypergraphs",
-    "minimum cut"
+    "higher-order interactions",
+    "combinatorial screening",
+    "signed cancellation",
+    "control variates",
+    "hypergraph minimum cut"
   ],
-  "notes": "TODO: add the release DOI after deposit."
+  "publication_date": "2026-12-03"
 }

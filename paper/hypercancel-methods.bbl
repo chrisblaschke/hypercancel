@@ -1,0 +1,31 @@
+\begin{thebibliography}{99}
+\bibitem{m1}
+C. Blaschke. Higher-arity latent common causes: classifying four-node causal graphs, refuting binary and support conjectures, and separating arbitrary-arity confounders. Preprint, Version 1.0.0 (2026).
+
+\bibitem{m2}
+C. Blaschke. Subquadratic hypergraph global minimum cut with CUT queries. Preprint, Version 1.0.0 (2026).
+
+\bibitem{m3}
+C. Blaschke. Near-linear value-query certificates for submodular minimization and tight one-round bounds for hypergraph minimum cut. Preprint, Version 1.0.0 (2026).
+
+\bibitem{hcc}
+C. Blaschke. Hypergraph cut certificates (v1.1.0, with Lean 4 formalization). Zenodo (2026). \url{https://doi.org/10.5281/zenodo.24732319}.
+
+\bibitem{est}
+C. Blaschke. Uniform spanning trees and signed circuit cancellation barriers (v2.0). Zenodo (2026). \url{https://doi.org/10.5281/zenodo.23959688}.
+
+\bibitem{kuzmin2018}
+E. Kuzmin et al. Systematic analysis of complex genetic interactions. \emph{Science} 360(6386), eaao1729 (2018).
+
+\bibitem{kuzmin2020}
+E. Kuzmin et al. Evolution of genetic redundancy in yeast. \emph{Science} 368(6498), eaaz5667 (2020).
+
+\bibitem{horn2016}
+T. Horn, S. Ferretti, N. Ebel, et al. High-Order Drug Combinations Are Required to Effectively Kill Colorectal Cancer Cells. \emph{Cancer Research} 76(23), 6950--6963 (2016). \url{https://doi.org/10.1158/0008-5472.CAN-15-3425}.
+
+\bibitem{dango}
+R. Zhang et al. Dango: predicting higher-order genetic interactions. \emph{Cell Systems} (2026). \url{https://doi.org/10.1016/j.cels.2026.101593}.
+
+\bibitem{maurer-pontil}
+A. Maurer and M. Pontil. Empirical Bernstein bounds and sample variance penalization. \emph{COLT} (2009).
+\end{thebibliography}

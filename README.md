@@ -1,6 +1,6 @@
 # hypercancel
 
-Python tools for auditing routed causal tables, screening three-way interactions, estimating signed factorial contrasts, and certifying hypergraph cuts. The stages are usable separately. The package does not infer the assumptions of one stage from the output of another.
+Python tools and companion applied methods preprint ([Paper PDF](paper/hypercancel-methods.pdf)) for auditing routed causal tables, screening three-way interactions, estimating signed factorial contrasts with non-ignorable proxy control variates, and certifying hypergraph cuts. The stages are usable separately. The package does not infer the assumptions of one stage from the output of another.
 
 ## Install
 
@@ -44,6 +44,11 @@ bash verify/run_all.sh
 
 The verifier installs the locked package in a fresh temporary environment and runs the tests and demos on CPU under `python -O`. It prints pass/fail counts and exits nonzero on failure. After installation, `uv run python -O tests/test_all_stages.py` runs just the tests. The tests are also compatible with pytest.
 
-## Cite and license
+## Companion paper and hub
 
-See [CITATION.cff](CITATION.cff) for citation metadata. The release DOI is pending. The code is [MIT licensed](LICENSE).
+- Applied methods paper: [paper/hypercancel-methods.pdf](paper/hypercancel-methods.pdf) (build with `(cd paper && tectonic hypercancel-methods.tex)`)
+- Project hub and companion theory papers: [nary-causal-hypergraphs](https://github.com/chrisblaschke/nary-causal-hypergraphs)
+
+## Cite, license, and disclosure
+
+See [CITATION.cff](CITATION.cff) (released December 3, 2026; Zenodo DOI assigned on archive release). Code is [MIT licensed](LICENSE); the paper in `paper/` is [CC BY 4.0](paper/LICENSE). AI systems assisted with proof exploration, adversarial auditing, code verification, and prose editing. Chris Blaschke takes full responsibility for all claims and proofs.

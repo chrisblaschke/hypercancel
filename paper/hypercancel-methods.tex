@@ -1,0 +1,205 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,microtype}
+\usepackage{array,booktabs,longtable,calc}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\emergencystretch=2em
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\title{Breaking lower-order blindness in combinatorial screening, confounded multi-lever experiments, and hypergraph modularization}
+\author{Chris Blaschke\\Ax0s}
+\date{December 3, 2026 \\ Version 1.0.0}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Higher-order interactions among three or more variables are invisible to standard single-variable and pairwise summaries, yet exhaustive \(2^{k}\) experimentation is infeasible. We present a unified four-stage methodology and its open-source Python implementation, \texttt{hypercancel}, grounded in exact finite-sample guarantees and evaluated on real biological screens and software systems. First, we establish observational signal floors (\(r / m\) across \(m\) routed receivers with reach cap \(r\)) and audit routed causal tables using closed-form probability inequalities and calibrated two-read scores. Second, for sparse combinatorial screening across 352,262 biological triples (Kuzmin 2018 yeast, Kuzmin 2020 yeast paralogs, and Horn et al.\ 2016 human colorectal cancer drug triples), propagating three-way profiles over order-2 similarity graphs drives blind ranking average precision while lower-order risk drives two-round adaptive hit yield. On frozen 5-fold matched-STRING Kuzmin 2018 splits, a 12.49 s CPU STRING-only propagation baseline outperforms converged 5-fold GPU Dango (35.61 min on an RTX 5090) on average precision (0.1663 vs.\ 0.0901, 95\% paired bootstrap CI \([+0.0654, +0.0870]\)), Pearson correlation (0.3659 vs.\ 0.2809), and top-500 hits (206 vs.\ 129), while Dango keeps a small MAE lead (0.03206 vs.\ 0.03262); adding digenic profiles reaches AP 0.1910 and \(r = 0.6233\) in 25.56 s CPU. Third, for confounded multi-lever software experiments (14 SQLite optimizer flags and 10 scikit-learn Digits flags), we characterize all bounded proxy control variates that preserve exact unbiasedness in signed partial-experiment cancellation without requiring ignorability or a missingness model. We benchmark against both stratum-AIPW and complete-case AIPW (\texttt{ccAIPW}) across MCAR erasure, 5\% to 20\% proxy misclassification, and workload-dependent MNAR erasure: \texttt{ccAIPW} wins in variance and RMSE on all 32 MCAR cells, whereas on misclassified and MNAR channels \texttt{ccAIPW} is biased in every cell (0/480 SQLite coverage at \(N = 250{,}000\) and a sign reversal at 20\% misclassification) while our joint signed control stays exactly unbiased even with fully empirical nuisance estimation. Fourth, we certify hypergraph module splits via exact worst-case box-corner regret, constructive sparse-graph zonotope certificates (\(\le \max(0, m - 1)\) pair edges via vertex midpoints), exact rank-3 triangle equivalence, and a seven-cut rank-\(\ge 4\) contrast.
+\end{abstract}
+
+\section{Introduction and scope}\label{sec:intro}
+
+Across causal discovery, combinatorial biology, and multi-flag software experimentation, low-order projections hit sharp blindness walls. A single binary bucket erases observational separation of hidden higher-arity confounders; pairwise genetic screens hit an accuracy ceiling on unseen trigenic interactions; passive logs and single-flag A/B tests are individually confounded under unobserved workload shifts; and pairwise graphs cannot represent cut functions of hyperedges of size four or larger.
+
+This paper pairs an applied four-stage workflow with exact scope boundaries so practitioners know where each tool holds and where it stops:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Stage 0 (Routed reach auditing):} Closed-form noisy inequalities for routed causal graphs, calibrated two-read mismatch certificates, and sharp \(r / m\) observational signal floors.
+\item
+  \textbf{Stage 1 (Combinatorial screening):} Static order-2 facility-location basis panels, three-way hyperedge score propagation for blind ranking, and two-round adaptive risk acquisition for fixed assay budgets, paired with an explicit domain boundary where pairwise models already saturate.
+\item
+  \textbf{Stage 2 (Signed cancellation with non-ignorable proxy controls):} Minimum-\(\ell_{1}\) signed combinations of passive logs and single-lever randomized experiments that cancel confounding with zero joint experiments, augmented by a single joint variance-weighted projection onto active-only and annihilated-alias proxy controls that never assumes ignorability.
+\item
+  \textbf{Stage 3 (Certified hypergraph modularization):} Exact Lawler pinned min-cut, simultaneous confidence-box worst-case regret, constructive sparse-graph zonotope optimality certificates with zero-LP verification, exact rank-3 pairwise reduction, and a seven-cut rank-\(\ge 4\) detector.
+\end{itemize}
+
+The four stages are composable modules in \texttt{hypercancel}, not a single black-box pipeline. Observational reach auditing in Stage 0 does not determine the factorial experiment width in Stage 2 without a separate incidence mapping, and marginal Stage 2 intervals do not automatically form a simultaneous Stage 3 weight box without multiplicity control.
+
+\section{Theoretical bridge and exact guarantees}\label{sec:theory}
+
+\subsection{Observational signal floors and calibrated resolution}\label{sec:stage0}
+
+In a routed causal graph \(G_{r}^{(m)}\) where an upstream symbol \(A\) passes through a selector \(B\) to \(m\) receivers \(T_{1}, \ldots, T_{m}\) with no direct \(A \to T_{i}\) edge, no shared \(A, B\) root, and every \(A\)-side hidden root reaching at most \(r < m\) receivers, companion results~\cite{m1} establish a closed-form noisy probability inequality separating \(G_{r}^{(m)}\) from an \((m + 1)\)-ary common cause. The limiting compatible observational signal floor across \(m\) routed receivers with reach cap \(r\) is \(r / m\), attained exactly for diffuse continuous switches (and \(1 / 2 + \Theta(1 / n)\) for \(m = 2\) receivers and \(n\)-symbol \(A\)). Increasing routed channels \(m\) lowers this floor, whereas collapsing \(A\) into a binary bucket erases all separation. Logging the sum \(H \in \{0, 1, 2\}\) of two conditionally independent calibrated binary reads per record restores separation at every arity \(m \ge 2\) via the quadratic score \(w_{s}(h) = \mathbf{1}\{h = 2\} - \theta_{s} h + \theta_{s}^{2}\), which satisfies \(\mathbb{E}[w_{S}(H)] \ge \gamma^{2} \Pr(A \ne S)\) with \(\gamma = \min_{a \ne s} |\theta_{a} - \theta_{s}| > 0\).
+
+\subsection{Signed partial-experiment cancellation and proxy control variates}\label{sec:stage2-theory}
+
+Consider \(d\) binary levers \(X \in \{-1, +1\}^{d}\) and an outcome \(Y\) under an unobserved pre-treatment confounder \(H\), where passive logs (\(K = \varnothing\)) and partial-intervention regimes \(K \subseteq [d]\) overwrite \(X_{K}\) with independent fair \(\pm 1\) bits while leaving \(X_{-K}\) untouched. Write \(\chi_{R}(x) = \prod_{j \in R} x_{j}\) for the Walsh character of a target interaction \(R \subseteq [d]\) and \(\mu_{R}\) for the causal Walsh coefficient under the uniform reference law \(q\) (or transported to \(q\) via exact known density ratios \(\rho = q / p\)).
+
+\begin{proposition}[Signed annihilator identifiability]\label{prop:a1}
+Given regimes \(\mathcal{K}\) and declared confounded alias differences \(\mathcal{D}\) (nonempty \(D = R \triangle T\) for confounded terms \(T\)), a linear combination \(\sum_{K \in \mathcal{K}} w_{K} \mathbb{E}_{q}[\chi_{R}(X) Y \mid K]\) identifies \(\mu_{R}\) for every confounding structure supported on \(\mathcal{D}\) if and only if
+\[
+ \sum_{K \in \mathcal{K}} w_{K} = 1, \qquad
+ \sum_{K \in \mathcal{K}} w_{K}\,\mathbf{1}\{K \cap D = \varnothing\} = 0
+ \quad (\forall D \in \mathcal{D}).
+\]
+\end{proposition}
+
+Minimizing \(\|w\|_{1}\) subject to Proposition~\ref{prop:a1} yields minimum-variance-proxy signed weights (for example \(w = (-1/2, 1/2, 1/2, 1/2)\) on the passive baseline plus three single-lever regimes to identify a three-way interaction with zero joint runs). Now suppose a pre-treatment proxy \(Z\) is logged by a kernel whose conditional law given \((X^{0}, H)\) is identical across all regimes \(K \in \mathcal{K}\), and let \(u_{K}(X, Z)\) be a bounded control variate subtracted inside regime \(K\) using a fit trained independently of the evaluation rows (via two-fold cross-fitting or a frozen independent pilot).
+
+\begin{theorem}[Exact zero-bias characterization for proxy control variates]\label{thm:proxy-zero-bias}
+Under fresh fair overwrites \(X_{K}\) jointly independent of \((X_{-K}, Z)\) and a regime-invariant pre-treatment proxy logger:
+\begin{enumerate}
+\tightlist
+\item
+  \textbf{Active-only channel:} An arbitrary bounded control \(g_{K}(X_{-K}, Z)\) on regime \(K\) with \(w_{K} \ne 0\) leaves the signed estimand unchanged for every bounded \(g_{K}\) if and only if \(\mathbb{E}_{q}[\chi_{R}(X) \mid X_{-K}, Z, K] = 0\), which holds whenever \(K \cap R \ne \varnothing\). Subtracting a passive intercept proxy on \(K = \varnothing\) shifts the estimand (explicit counterexample: shift \(+1/4\) when \(w \cdot v_{P} = -1/2\) and \(\mathbb{E}[Z \chi_{P}] = 1/2\)), whereas restricting to the three active single-lever regimes shifts it by zero.
+\item
+  \textbf{Common annihilated-alias channel:} A common control \(\chi_{T}(X) g_{T}(Z)\) applied with identical \(g_{T}\) across every regime \(K \in \mathcal{K}\) leaves the signed estimand unchanged for every measurable \(g_{T}\) if and only if \(w \cdot v_{D} = 0\) (where \(D = R \triangle T\) and \(v_{D}(K) = \mathbf{1}\{K \cap D = \varnothing\}\)) or \(\mathbb{E}[\chi_{D}(X^{0}) \mid Z] = 0\).
+\item
+  \textbf{Joint optimality:} Combining active-only and annihilated-alias features requires one joint variance-weighted projection onto \(U_{\mathrm{active}} + U_{\mathrm{alias}}\). Fitting the two families separately on the raw residual and adding them remains unbiased but sacrifices substantial variance reduction.
+\end{enumerate}
+Neither channel requires ignorability given \(Z\) or a missingness model for \(Z\).
+\end{theorem}
+
+For finite-sample confidence intervals, evaluating a frozen pilot fit (trained on an independent 15\% pilot split) on the remaining 85\% of rows avoids two-fold union-bound width inflation and gives valid two-sided Maurer-Pontil empirical-Bernstein intervals whenever public outcome and transport bounds hold.
+
+\subsection{Stage 3 modularization certificates and rank contrasts}\label{sec:stage3-theory}
+
+Given nonnegative interaction weights \(a_{e} \ge 0\) (such as squared Walsh coefficients bounding causal coarse-graining error) and pinned inside/outside subsets \((L, R)\), exact minimum hypergraph cuts reduce to a single Lawler \(s\)-\(t\) maximum flow. Three exact tools certify robustness, optimality, and higher-order structure:
+
+\begin{proposition}[Box-corner optimality, sparse zonotope certificates, and rank contrasts]\label{prop:stage3}
+\begin{enumerate}
+\tightlist
+\item
+  \textbf{Simultaneous box-corner test:} Given a weight box \([L_{e}, U_{e}]\) for each hyperedge \(e\) and a feasible candidate shore \(S^{*}\), define the single corner \(a^{*}_{e} = U_{e}\) if \(e\) crosses \(S^{*}\) and \(a^{*}_{e} = L_{e}\) otherwise. Then \(S^{*}\) is optimal for every weight vector in the box if and only if \(S^{*}\) is optimal at \(a^{*}\), and the regret at \(a^{*}\) equals the exact worst-case regret over the box.
+\item
+  \textbf{Constructive sparse-graph certificates:} Given an explicit hypergraph and pins on \(m\) free elements, a bit-polynomial procedure constructs the chain tree and sparse zonotope certificate of companion work~\cite{m3} (Theorem 2). Choosing each midpoint at a vertex of \(P \cap (2u - P)\) bounds the sparse graph by at most \(\max(0, m - 1)\) pair edges (sharper than the generic \(\max(1, 2m - 4)\) bound) plus at most \(m\) terminal edges. Independent verification takes only the chain tree, \(O((m + 1)\log(2m + 2))\) queried values, and one max-flow check with zero LP calls.
+\item
+  \textbf{Rank-3 equivalence and rank-\(\ge 4\) contrast:} Replacing every rank-3 hyperedge of weight \(w\) by its three pairwise edges of weight \(w / 2\) preserves every bipartition cut identically; with nonnegative weights an exact pairwise graph exists if and only if no positive hyperedge has rank four or more. For any four-block partition \((A, B, C, D)\) of the variables, the seven-cut contrast
+  \[
+   J = f(A) + f(B) + f(C) + f(D) - f(A \cup B) - f(A \cup C) - f(A \cup D)
+     = \sum_{e \text{ hits all four blocks}} a_{e}
+  \]
+  equals the total weight of hyperedges meeting all four blocks. Under nonnegative weights, \(J > 0\) certifies rank at least 4.
+\end{enumerate}
+\end{proposition}
+
+All proofs in Sections~\ref{sec:stage0} to \ref{sec:stage3-theory} passed 23,013 exact rational and integer guards in 2.2 s on CPU and independent line-by-line audit.
+
+\section{Biological combinatorial screening validation}\label{sec:bio}
+
+We evaluate Stage 1 across three real higher-order interventional biological screens totaling 352,262 measured triples and one physical domain boundary (208,620 ternary metal-oxide rows). Two findings are kept distinct across all biological experiments: three-way hyperedge propagation over order-2 similarity graphs drives blind ranking average precision (AP) on unseen triples, whereas two-round adaptive risk acquisition drives hit yield at fixed 10\% and 20\% budgets (with most of the Round 2 hit-yield jump coming from lower-order risk prioritization rather than propagation during acquisition).
+
+\subsection{Converged 5-fold GPU Dango head-to-head on Kuzmin 2018 yeast}\label{sec:dango}
+
+On frozen 5-fold array-ORF-blocked splits of Kuzmin et al.\ (2018) yeast trigenic interactions matched to STRING v9.1 (89,588 scored triples, 3,190 hits with \(\tau < -0.08\) and \(p < 0.05\), prevalence 3.5607\%), we ran the full 5-fold converged six-channel GPU Dango hypergraph neural network (40 reconstruction epochs plus up to 60 supervised epochs per fold, top-5 checkpoint averaging, 35.61 min physical wall time on an RTX 5090, peak 4,420 MiB VRAM) head-to-head against CPU-only Stage 1 propagation baselines. Paired uncertainty used 500 ORF-block bootstrap draws on identical held-out predictions.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Arm (5-fold matched STRING v9.1) & Runtime & AP & Pearson \(r\) & MAE & Top-500 & Enrich. \\
+\midrule
+A: Converged GPU Dango (STRING) & 35.61 min GPU & 0.0901 & 0.2809 & \textbf{0.03206} & 129 & \(7.25\times\) \\
+B: STRING propagation + GBDT & 12.49 s CPU & 0.1663 & 0.3659 & 0.03262 & \textbf{206} & \(\mathbf{11.57\times}\) \\
+C: Digenic propagation + GBDT & 13.55 s CPU & 0.1841 & 0.6220 & 0.02715 & 197 & \(11.07\times\) \\
+D: Digenic + STRING + GBDT & 25.56 s CPU & \textbf{0.1910} & \textbf{0.6233} & \textbf{0.02714} & 197 & \(11.07\times\) \\
+\bottomrule
+\end{tabular}
+\caption{Converged 5-fold GPU Dango versus CPU propagation on 89,588 matched-STRING Kuzmin 2018 triples. Arm B matches Arm A's input network; Arms C and D also use digenic assay profiles. Paired A minus B differences: \(\Delta\text{AP} = -0.0761\) (95\% CI \([-0.0870, -0.0654]\)), \(\Delta r = -0.0851\) (\([-0.1005, -0.0701]\)), \(\Delta\text{hits} = -77\) (\([-103, -55]\)), \(\Delta\text{MAE} = -0.00056\) (\([-0.00074, -0.00039]\)).}
+\label{tab:dango}
+\end{table}
+
+Arm B (matched STRING v9.1 inputs, 12.49 s CPU) beat converged GPU Dango decisively on AP (+0.0761), Pearson \(r\) (+0.0851), and top-500 hits (+77), while Dango achieved a small MAE lead (0.03206 vs.\ 0.03262). Equal-weight ensembles of Dango with Arms C or D did not beat the CPU arms on pooled AP (0.1795 vs.\ 0.1841 and 0.1845 vs.\ 0.1910). Even a 10\% static basis-panel CPU screen (4.68 s) reached AP 0.1526 and \(r = 0.5398\) (AP 0.1276 with STRING only), exceeding 100\%-trained Dango.
+
+\subsection{Cross-dataset biological validation and physical boundary}\label{sec:bio-cross}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Kuzmin 2020 yeast paralogs (256,861 triples):} Three-way propagation raised 5-fold blind AP from 0.0420 (lower-order GBDT) to 0.1186 (+0.0766, 95\% CI \([+0.0632, +0.0896]\)) and top-500 hits from 116 to 209. Two-round adaptive risk acquisition multiplied hit yield by \(1.84\times\) at 10\% budget and \(2.02\times\) at 20\% budget over static panels.
+\item
+  \textbf{Horn et al.\ 2016 human colorectal cancer three-drug panel (4,290 treatments, 15 cell lines):} Three-way propagation raised whole-triple 5-fold blind AP on excess inhibition from 0.6686 to 0.7528 (+0.0842, 95\% CI \([+0.0615, +0.1076]\)) and top-200 hits from 166 to 179. Two-round adaptive acquisition multiplied hit yield by \(2.26\times\) at 10\% budget and \(1.93\times\) at 20\% budget.
+\item
+  \textbf{Domain boundary (Yang et al.\ 2021 ternary metal oxides, 208,620 rows):} Pairwise boundary features already reach \(r = 0.9228\), tying three-way propagation. Stage 1 helps when pairwise screens leave genuine higher-order residual structure, not when physical surfaces are already smooth over pairs.
+\end{itemize}
+
+\section{Multi-lever software systems under hidden confounding}\label{sec:systems}
+
+We evaluate Stages 2 and 3 on deterministic replays of two real multi-flag systems under an unobserved three-level workload intensity \(H \in \{-1, 0, 1\}\): SQLite (14 optimizer flags, targets \((0, 7, 11)\) with truth \(-33{,}364.46875\) VM steps and \((7, 11, 12)\) with truth \(-5{,}456.1875\) VM steps) and scikit-learn Digits (10 flags, targets \((0, 1, 2)\) with truth \(-2.125\) errors and \((1, 2, 3)\) with truth \(+1.875\) errors). All experiments use zero joint interventions, combining passive logs and three single-flag overwrites with signed weights \(w = (-1/2, 1/2, 1/2, 1/2)\) under both uniform and 70/30 assignment laws (with exact known transport ratios).
+
+\subsection{Complete-case AIPW versus non-ignorable signed proxy controls}\label{sec:aipw-tradeoff}
+
+A key design lesson from adversarial audit is separating efficiency under ignorable missingness from robustness under non-ignorable proxies. We evaluate eight pre-treatment proxy channels across 64 population cells and 128 finite budget cells (20 shared seeds per cell; small per-regime budget \(N = 10{,}000\) SQLite and \(N = 2{,}000\) Digits; large budget \(N = 250{,}000\)):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{MCAR erasure (\texttt{MCAR50}, \texttt{MCAR80}):} Exact \(H\) logged independently with probability 0.50 or 0.80, otherwise erased. Because the replay outcome is deterministic given \((X, H)\), this is the most favorable regime for outcome adjustment on revealed rows. Complete-case AIPW (\texttt{ccAIPW}) on revealed rows is unbiased in all 16 MCAR population cells and has lower empirical variance and RMSE than signed proxy controls in all 32 MCAR budget cells (640/640 correct signs; 150/160 SQLite and 143 to 148/160 Digits nominal 95\% coverage; empirical variance ratio \texttt{joint\_cf / ccAIPW} ranging from \(2.93\times\) to \(73.81\times\) on SQLite and \(9.72\times\) to \(1{,}124.47\times\) on Digits). Treating the missing token as an adjustment stratum (\texttt{stratum-AIPW}) fails because erased rows retain confounding bias.
+\item
+  \textbf{Proxy misclassification (\texttt{MIS80e05}, \texttt{MIS80e20}, \texttt{MIS100e05}, \texttt{MIS100e20}):} Revealed intensity flips uniformly to another level with probability 0.05 or 0.20.
+\item
+  \textbf{Workload-dependent erasure (\texttt{MNAR4060}, \texttt{MNAR3090}):} Exact when revealed, with reveal rates \((0.4, 0.5, 0.6)\) or \((0.3, 0.5, 0.9)\) by workload intensity \(H\).
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Channel & SQLite \((0,7,11)\) & SQLite \((7,11,12)\) & Digits \((0,1,2)\) & Digits \((1,2,3)\) \\
+\midrule
+MCAR50 & \(0\) / \(-15{,}092.30\) & \(0\) / \(+6{,}892.49\) & \(0\) / \(+2.0554\) & \(0\) / \(+0.1087\) \\
+MCAR80 & \(0\) / \(-6{,}036.92\) & \(0\) / \(+2{,}757.00\) & \(0\) / \(+0.8222\) & \(0\) / \(+0.0435\) \\
+MIS80e05 & \(-4{,}090.16\) / \(-9{,}309.05\) & \(+2{,}046.14\) / \(+4{,}393.91\) & \(+0.5800\) / \(+1.2862\) & \(+0.0315\) / \(+0.0687\) \\
+MIS80e20 & \(-14{,}682.65\) / \(-17{,}783.04\) & \(+7{,}097.03\) / \(+8{,}434.62\) & \(+2.0503\) / \(+2.4624\) & \(+0.1104\) / \(+0.1318\) \\
+MNAR4060 & \(-5{,}769.51\) / \(-14{,}716.94\) & \(-866.65\) / \(+5{,}501.25\) & \(-0.3255\) / \(+2.1320\) & \(+0.3102\) / \(+0.1150\) \\
+MNAR3090 & \(-14{,}569.47\) / \(-6{,}284.34\) & \(-2{,}188.50\) / \(+1{,}056.72\) & \(-0.8219\) / \(+1.0775\) & \(+0.7833\) / \(+0.0610\) \\
+\bottomrule
+\end{tabular}
+\caption{Exact population bias (\texttt{ccAIPW} / \texttt{stratum-AIPW}) in outcome units. Every signed control estimator (known-law and fully empirical) has exact zero bias across all 64 population cells.}
+\label{tab:aipw-bias}
+\end{table}
+
+On every misclassified and MNAR cell, both \texttt{ccAIPW} and \texttt{stratum-AIPW} converge to the wrong limit. At 20\% misclassification, \texttt{ccAIPW} reverses the sign of SQLite \((7, 11, 12)\) to \(+1{,}640.84\) VM steps against the true \(-5{,}456.19\). Across the 480 non-MCAR runs per system at \(N = 250{,}000\), \texttt{ccAIPW} achieved 0/480 nominal 95\% coverage on SQLite and 120/480 on Digits (\texttt{stratum-AIPW}: 0/480 and 157/480), whereas the joint cross-fitted signed control achieved 457/480 on SQLite and 447/480 on Digits. Even with a biased limit, \texttt{ccAIPW}'s low variance can yield lower finite-sample RMSE at small budgets (6/24 SQLite and 18/24 Digits non-MCAR cells at small \(N\); 0/24 and 6/24 at \(N = 250{,}000\)), underscoring that signed proxy controls buy exact validity rather than an unconditional RMSE guarantee.
+
+\subsection{Joint projection, empirical nuisance estimation, and finite-sample gains}\label{sec:joint-empirical}
+
+Across all 64 population cells, the exact oracle variance ratios (raw divided by estimator) are \(2.56\times\) to \(7.32\times\) on SQLite and \(1.99\times\) to \(6.73\times\) on Digits, compared with \(1.83\times\) to \(2.13\times\) (SQLite) and \(1.33\times\) to \(1.38\times\) (Digits) for assignment-only controls (which never use \(Z\)). One joint Gram solve is essential: fitting active and alias controls separately and summing them raises frozen-score variance in all 128 budget cells and performs worse than the better single-family oracle in 56/64 population cells (for example dropping Digits \((1, 2, 3)\) uniform \texttt{MCAR80} from \(5.12\times\) to \(2.20\times\) and SQLite \((0, 7, 11)\) uniform \texttt{MCAR50} from \(2.76\times\) to \(2.25\times\)).
+
+An empirical-nuisance arm that receives only public assignment metadata and training sufficient statistics \((K, X, Z, \text{count}, \sum Y)\) without the replay's scheduler table or channel parameters preserves exact zero bias (checked to \(2 \times 10^{-14}\) normalized) and stays within \(0.994\times\) to \(1.103\times\) of the known-law frozen-score variance across all budgets (reaching \(2.49\times\) to \(7.00\times\) on SQLite and \(1.98\times\) to \(6.71\times\) on Digits at \(N = 250{,}000\)).
+
+Sign accuracy gains appear at small budgets: pooled across all 640 runs per budget, SQLite at \(N = 10{,}000\) rises from 596/640 (raw) and 617/640 (assignment-only) to 632/640 (joint CF) and 634/640 (empirical CF), and Digits at \(N = 2{,}000\) rises from 519/640 (raw) and 525/640 (assignment-only) to 575/640 (joint CF) and 577/640 (empirical CF); at \(N = 250{,}000\) all signed estimators, raw included, reach 640/640. With an independent 15\% pilot frozen for the remaining 85\% of rows, all empirical-Bernstein intervals covered the truth and shrank mean full width to \(0.469\times\) to \(0.740\times\) of raw on SQLite and \(0.472\times\) to \(0.823\times\) on Digits at \(N = 250{,}000\) (0/32 wider cells); at small \(N = 2{,}000\) on Digits the 15\% split widened 24 to 26 of 32 cells. Direct basis enumeration verified all 2,496 selected basis moments equal exact zero and rejected all 192 invalid-control mutants under \texttt{python -O} (250,436 checks in 45.85 s CPU).
+
+\subsection{Stage 3 sparse certificates and rank-\(\ge 4\) detection}\label{sec:stage3-results}
+
+Across 20 pinned SQLite and Digits modularization instances (10 per system, up to 10 free variables, built via small-instance LPs rather than the theoretical bit-polynomial procedure), an exact max-flow on a sparse graph of at most 7 pair edges (never exceeding \(m - 1\)) certified the optimal cut for the fitted interaction weights in 20/20 cases. A simultaneous 95\% coefficient box certified population optimality only in the 2 cases with no free variables, while fitted and frozen population optima coincided in 15/20 cases. Exact integer evaluation confirmed rank-3 pairwise equivalence across all 34,816 bipartition cuts, and exact seven-cut contrast \(J\) was positive on 7 of 8 predeclared four-block colorings (3/4 SQLite, 4/4 Digits). Noisy Bonferroni normal detection of \(J > 0\) required coordinated workloads across interventions (common random numbers) and gave no positive finite-sample Bernstein lower bound.
+
+\section{Software package and reproducibility}\label{sec:pkg}
+
+All four stages are implemented in the standalone MIT-licensed Python package \texttt{hypercancel} (NumPy, SciPy, scikit-learn; Python \(\ge 3.11\)), with deterministic one-command CPU verification (\texttt{bash verify/run\_all.sh} under \texttt{python -O}). Companion theoretical foundations appear in~\cite{m1,m2,m3,hcc,est}.
+
+\section*{Acknowledgments and disclosure}
+\addcontentsline{toc}{section}{Acknowledgments and disclosure}
+
+AI systems assisted with proof exploration, adversarial auditing, code verification, and prose editing. Chris Blaschke takes full responsibility for all claims and proofs.
+
+\input{\jobname.bbl}
+\end{document}
