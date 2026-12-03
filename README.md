@@ -51,4 +51,4 @@ The verifier installs the locked package in a fresh temporary environment and ru
 
 ## Cite, license, and disclosure
 
-See [CITATION.cff](CITATION.cff) (released December 3, 2026; Zenodo DOI assigned on archive release). Code is [MIT licensed](LICENSE); the paper in `paper/` is [CC BY 4.0](paper/LICENSE). AI systems assisted with proof exploration, adversarial auditing, code verification, and prose editing. Chris Blaschke takes full responsibility for all claims and proofs.
+See [CITATION.cff](CITATION.cff) (released December 3, 2026; Zenodo version DOI [10.5281/zenodo.24771026](https://doi.org/10.5281/zenodo.24771026), concept DOI [10.5281/zenodo.24771025](https://doi.org/10.5281/zenodo.24771025)). Code is [MIT licensed](LICENSE); the paper in `paper/` is [CC BY 4.0](paper/LICENSE). AI systems assisted with proof exploration, adversarial auditing, code verification, and prose editing. Chris Blaschke takes full responsibility for all claims and proofs.
