@@ -1,0 +1,20 @@
+{
+  "title": "hypercancel",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Blaschke, Chris",
+      "affiliation": "Ax0s"
+    }
+  ],
+  "description": "<p>Python tools for routed confounder audits, combinatorial screening, signed cancellation, and exact hypergraph cuts.</p>",
+  "license": "mit",
+  "keywords": [
+    "causal inference",
+    "factorial experiments",
+    "hypergraphs",
+    "minimum cut"
+  ],
+  "notes": "TODO: add the release DOI after deposit."
+}

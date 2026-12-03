@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: hypercancel
+type: software
+authors:
+  - family-names: Blaschke
+    given-names: Chris
+    affiliation: Ax0s
+version: "1.0.0"
+license: MIT
+# doi: TODO
+repository-code: "https://github.com/chrisblaschke/hypercancel"
+url: "https://github.com/chrisblaschke/hypercancel"
+keywords:
+  - causal inference
+  - factorial experiments
+  - hypergraphs
+  - minimum cut
