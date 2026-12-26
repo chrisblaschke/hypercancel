@@ -8,7 +8,7 @@
       "affiliation": "Ax0s"
     }
   ],
-  "description": "<p>Applied methods paper and standalone Python package (hypercancel 1.0.0) implementing four composable stages: routed causal reach auditing, combinatorial screening across 352,262 biological triples (including a 12.49 s CPU matched-STRING baseline beating converged 5-fold 35.61 min GPU Dango on AP, r, and top-500 hits on Kuzmin 2018 yeast), signed partial-experiment cancellation with non-ignorable proxy control variates (validated across MCAR, misclassified, and MNAR channels on SQLite and Digits), and certified hypergraph modularization. AI systems assisted with proof exploration, adversarial auditing, code verification, and prose editing; Chris Blaschke takes full responsibility for all claims and proofs.</p><p>Paper under CC BY 4.0; Python package and verification scripts under the MIT License.</p>",
+  "description": "<p>Methods preprint and Python package for four tasks: testing limits on hidden common causes in routed data, choosing triples to measure, estimating interactions from partially randomized experiments, and finding minimum hypergraph cuts with fixed vertices. Each method has its own assumptions. The package includes tests and synthetic examples, not the benchmark datasets or experiment runs reported in the paper.</p><p>AI systems helped develop proofs, write code, check results and draft the manuscript. Chris Blaschke takes full responsibility for the work. The paper is licensed under CC BY 4.0 and the code under MIT.</p>",
   "license": "cc-by-4.0",
   "keywords": [
     "higher-order interactions",

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
-title: hypercancel
+message: "Please cite the archived package and methods preprint together."
+title: "hypercancel: Breaking lower-order blindness in combinatorial screening, confounded multi-lever experiments, and hypergraph modularization"
 type: software
 authors:
   - family-names: Blaschke
@@ -8,7 +8,9 @@ authors:
     affiliation: Ax0s
 date-released: "2026-12-03"
 version: "1.0.0"
-license: MIT
+license:
+  - MIT
+  - CC-BY-4.0
 doi: "10.5281/zenodo.24771026"
 repository-code: "https://github.com/chrisblaschke/hypercancel"
 url: "https://github.com/chrisblaschke/hypercancel"
